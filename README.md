@@ -22,6 +22,7 @@ master 에 push → Jenkins `binaryworld-food` 잡이 `./gradlew clean build -x 
 | DB 테이블 | - | `entity/` (food·food_category + 공용 Guestbook·daily_visitors·total_visitors) |
 
 ## 알아 둘 것
+- DB 설정은 `ddl-auto: validate`: 엔티티와 테이블이 다르면 **앱이 안 켜짐**. 테이블·칸을 바꾸려면 `src/main/resources/db/{날짜}_{내용}.sql` 을 만들어 **배포 전에 DB 에 먼저 실행** (코딩 표준 2.4)
 - 방명록·방문자 클래스는 binaryworld·game·vote·food·quiz·face 6곳에 같은 내용으로 복사돼 있음. **고칠 때 6곳을 같이 고침** (같은 `Guestbook` 테이블을 씀)
 - header·footer·방명록 화면·서비스 디자인은 `binaryworld.kr/common/` 의 공용 파일을 불러 씀 (binaryworld 저장소)
 
