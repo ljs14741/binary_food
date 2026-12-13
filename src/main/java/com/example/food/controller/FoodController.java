@@ -79,22 +79,4 @@ public class FoodController {
         Food randomFood = foodService.getRandomFoodByType(Food.FoodType.술안주);
         return foodService.convertToDTO(randomFood);
     }
-
-    @GetMapping("/food/{categoryId}")
-    public String getFoodByCategory(@PathVariable Long categoryId, Model model) {
-        FoodCategory category = foodCategoryService.getCategoryById(categoryId);
-        List<Food> foods = foodService.getFoodsByCategory(category);
-        model.addAttribute("foods", foods);
-        return "foodDetail";
-    }
-
-    @PostMapping("/food")
-    public String addFood(@RequestParam String foodName, @RequestParam Long categoryId) {
-        FoodCategory category = foodCategoryService.getCategoryById(categoryId);
-        Food food = new Food();
-        food.setFoodName(foodName);
-        food.setCategory(category);
-        foodService.saveFood(food);
-        return "redirect:/food";
-    }
 }

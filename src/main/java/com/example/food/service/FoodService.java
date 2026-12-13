@@ -20,10 +20,6 @@ public class FoodService {
         return foodRepository.findAll();
     }
 
-    public List<Food> getFoodsByCategory(FoodCategory category) {
-        return foodRepository.findByCategory(category);
-    }
-
     public Food getRandomFood() {
         List<Food> foods = foodRepository.findAll();
         Random random = new Random();
@@ -39,10 +35,6 @@ public class FoodService {
     public Food getRandomFoodByType(Food.FoodType foodType) {
         List<Food> foods = foodRepository.findRandomFoodByType(foodType, Food.FoodType.점심과술안주, PageRequest.of(0, 1));
         return foods.isEmpty() ? null : foods.get(0);
-    }
-
-    public void saveFood(Food food) {
-        foodRepository.save(food);
     }
 
     public FoodDTO convertToDTO(Food food) {
