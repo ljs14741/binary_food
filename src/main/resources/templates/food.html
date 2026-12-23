@@ -20,8 +20,8 @@
     <link rel="stylesheet" href="https://binaryworld.kr/common/guestbook.css">
     <!-- 서비스 공용 디자인 (로컬 확인 땐 BW_COMMON 으로 주소를 바꿀 수 있음) -->
     <link rel="stylesheet" th:href="${bwCommon} + '/common/service.css'" href="https://binaryworld.kr/common/service.css">
-    <link rel="stylesheet" th:href="@{/css/food-ui.css(v=2)}">
-    <link rel="stylesheet" th:href="@{/css/menu-song.css(v=2)}">
+    <link rel="stylesheet" th:href="@{/css/food-ui.css(v=3)}">
+    <link rel="stylesheet" th:href="@{/css/menu-song.css(v=3)}">
     <link id="theme-style" rel="stylesheet" th:href="@{/css/main-light.css(v=2)}">
     <script>
         // 다른 서브도메인에서 고른 테마 이어받기. 처음 온 사람은 밝게 (헤더가 뜨기 전에 미리 바꿔 깜빡임 막음)
@@ -52,97 +52,8 @@
 <main th:replace="~{fragments/menu-song :: stage}"></main>
 
 <div class="container-food">
+    <section th:replace="~{fragments/menu-song :: own}"></section>
     <section th:replace="~{fragments/menu-song :: list}"></section>
-    <section class="bw-food-section" id="food-draw" aria-labelledby="food-draw-title">
-        <div class="bw-food-section-head">
-            <h2 id="food-draw-title">빠른 뽑기</h2>
-            <p>버튼 하나로 오늘 메뉴를 뽑습니다</p>
-        </div>
-        <div class="food-bottom-container">
-            <div class="food-random-box bw-tilt" data-tilt="5">
-                <span class="food-draw-icon" aria-hidden="true">🎲</span>
-                <button id="randomCategoryBtn" type="button">카테고리 랜덤 뽑기</button>
-                <div class="food random-user-food-result">
-                    <p id="randomCategoryName">버튼을 누르세요</p>
-                </div>
-            </div>
-            <div class="food-random-box bw-tilt" data-tilt="5">
-                <span class="food-draw-icon" aria-hidden="true">🍜</span>
-                <button id="randomFoodBtn" type="button">음식 랜덤 뽑기</button>
-                <div class="food random-user-food-result">
-                    <p id="randomFoodName1">버튼을 누르세요</p>
-                </div>
-            </div>
-            <div class="food-random-box bw-tilt" data-tilt="5">
-                <span class="food-draw-icon" aria-hidden="true">🍱</span>
-                <button id="randomLunchBtn" type="button">점심 랜덤 뽑기</button>
-                <div class="food random-user-food-result">
-                    <p id="randomLunchName">버튼을 누르세요</p>
-                </div>
-            </div>
-            <div class="food-random-box bw-tilt" data-tilt="5">
-                <span class="food-draw-icon" aria-hidden="true">🍺</span>
-                <button id="randomSnacksBtn" type="button">술안주 랜덤 뽑기</button>
-                <div class="food random-user-food-result">
-                    <p id="randomSnacksName">버튼을 누르세요</p>
-                </div>
-            </div>
-        </div>
-    </section>
-    <section class="bw-food-section" aria-labelledby="food-custom-title">
-        <div class="bw-food-section-head">
-            <h2 id="food-custom-title">직접 고르기</h2>
-            <p>카테고리를 고르거나, 먹고 싶은 음식을 적어서 그중에 뽑습니다</p>
-        </div>
-        <div class="food-bottom-container">
-            <div class="food-bottom-box">
-                <form class="food-form" id="randomFoodForm">
-                    <label for="categoryId">카테고리 선택</label>
-                    <select id="categoryId" name="categoryId">
-                        <option value="">전체</option>
-                        <option th:each="category : ${categories}" th:value="${category.id}" th:text="${category.foodCategoryName}"></option>
-                    </select>
-                    <div class="button-container">
-                        <button type="button" id="randomFoodFormBtn">랜덤 뽑기</button>
-                    </div>
-                    <div class="food random-user-food-result">
-                        <p id="randomFoodName2">버튼을 누르세요</p>
-                    </div>
-                </form>
-            </div>
-
-            <div class="food-bottom-box">
-                <form class="food-form" id="userInputForm">
-                    <label for="food1">음식 1</label>
-                    <input type="text" id="food1" name="foodName" maxlength="20">
-                    <label for="food2">음식 2</label>
-                    <input type="text" id="food2" name="foodName" maxlength="20">
-                    <div id="additionalFoods"></div>
-                    <div class="food random-user-food-result">
-                        <p id="randomUserFoodName">버튼을 누르세요</p>
-                    </div>
-                    <div class="button-container">
-                        <button class="food-sub-button" type="button" id="addFoodBtn">추가</button>
-                        <button class="food-sub-button" type="button" id="removeFoodBtn" hidden>삭제</button>
-                        <button type="button" id="drawUserFoodBtn">바로 뽑기</button>
-                        <button type="button" id="singUserFoodBtn">노래로 뽑기</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </section>
-    <section class="bw-food-section" aria-labelledby="food-categories-title">
-        <div class="bw-food-section-head">
-            <h2 id="food-categories-title">메뉴 카테고리</h2>
-            <p>한식부터 분식까지, 분위기부터 고르세요</p>
-        </div>
-        <div class="category-container">
-            <div th:each="category : ${categories}" class="category bw-tilt" data-tilt="6">
-                <img th:src="@{${category.foodCategoryImg}}" th:alt="${category.foodCategoryName}">
-                <p th:text="${category.foodCategoryName}"></p>
-            </div>
-        </div>
-    </section>
 </div>
 
 <div id="bw-guestbook" aria-label="방명록"></div>
@@ -150,7 +61,6 @@
 <footer id="global-footer" aria-label="Binary World 푸터"></footer>
 
 <th:block th:replace="~{fragments/menu-song :: scripts}"/>
-<script th:src="@{/js/food-draw.js(v=1)}" defer></script>
 <script th:src="${bwCommon} + '/common/service.js'" src="https://binaryworld.kr/common/service.js" defer></script>
 <script src="https://binaryworld.kr/common/header.js" defer></script>
 <script src="https://binaryworld.kr/common/footer.js" defer></script>

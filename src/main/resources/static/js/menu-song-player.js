@@ -11,6 +11,8 @@ const MenuSongPlayer = (function () {
     const SONG_LENGTH = 57.44;
     const VOLUME = 0.85;
     const FADE = 0.02;
+    const READY = 0.05;
+    const SILENT_MOUTH = 0.4;
 
     let context = null;
     let output = null;
@@ -21,30 +23,47 @@ const MenuSongPlayer = (function () {
     let section = null;
     let waiting = null;
     let isMuted = false;
+    let tellHearing = () => { };
 
-    function preload() {
-        if (!download) download = fetch(SONG_URL).then(response => response.ok ? response.arrayBuffer() : null).catch(() => null);
+    /*
+     * 소리 장치를 켜고 노래를 준비함. 누르기 전에는 소리를 막는 브라우저가 많아 누를 때마다 다시 부름.
+     * 소리 없이 돌던 구간이 있으면 그때부터 소리를 냄
+     */
+    function open() {
+        if (!context) connect();
+        // 아이폰은 무음 스위치가 켜져 있으면 이 표시가 있어야 노래로 보고 소리를 냄
+        if (navigator.audioSession && navigator.userActivation?.hasBeenActive) navigator.audioSession.type = 'playback';
+        if (!document.hidden) context.resume().then(startHearing);
+        loadSong().then(startHearing);
+    }
+
+    // 노래를 못 받아도 메뉴는 고를 수 있게 소리 없는 노래로 진행함
+    function loadSong() {
+        if (!download) download = fetch(SONG_URL)
+            .then(response => response.arrayBuffer())
+            .then(file => context.decodeAudioData(file))
+            .catch(() => context.createBuffer(1, Math.ceil(SONG_LENGTH * context.sampleRate), context.sampleRate))
+            .then(sound => { song = sound; });
         return download;
     }
 
-    // 브라우저는 손님이 누른 뒤에만 소리를 허락함
-    async function open() {
-        if (!context) connect();
-        context.resume();
-        if (song) return;
-        const file = await preload();
-        try {
-            song = await context.decodeAudioData(file);
-        } catch (error) {
-            // 노래를 못 받아도 메뉴는 고를 수 있게 소리 없는 노래로 진행함
-            song = context.createBuffer(1, Math.ceil(SONG_LENGTH * context.sampleRate), context.sampleRate);
-        }
+    function canHear() {
+        return Boolean(song) && context.state === 'running';
+    }
+
+    function startHearing() {
+        if (section && section.isSilent && canHear()) sound(section);
+        tellHearing();
+    }
+
+    // 소리가 나기 시작하거나 끊길 때 부를 함수
+    function watch(listener) {
+        tellHearing = listener;
     }
 
     function connect() {
-        // 아이폰은 무음 스위치가 켜져 있으면 이 표시가 있어야 노래로 보고 소리를 냄
-        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         context = new (window.AudioContext || window.webkitAudioContext)();
+        context.addEventListener('statechange', () => tellHearing());
         output = context.createGain();
         output.connect(context.destination);
         analyser = context.createAnalyser();
@@ -64,11 +83,25 @@ const MenuSongPlayer = (function () {
 
     /*
      * from 마디부터 부름. loop 는 되풀이할 [첫 마디, 끝 마디], rate 는 빠르기.
-     * 돌려주는 값은 look 이 지금 어느 구간인지 알려 줄 때 씀
+     * 소리를 낼 수 없으면 소리 없이 박자만 감. 돌려주는 값은 look 이 지금 어느 구간인지 알려 줄 때 씀
      */
     function play({ from, loop, rate = 1 }) {
-        const start = findNextBeat();
-        if (section) stop(section, start);
+        const before = section;
+        section = { from, loop, rate, isSilent: true, start: performance.now() / 1000 };
+        waiting = null;
+        if (canHear()) sound(section, before);
+        else if (before && !before.isSilent) stop(before, context.currentTime);
+        return section;
+    }
+
+    function sound(next, before) {
+        const { from, loop, rate } = next;
+        const isJoined = Boolean(before) && !before.isSilent;
+        const start = isJoined ? findNextBeat(before) : context.currentTime + READY;
+        if (isJoined) {
+            stop(before, start);
+            waiting = { section: before, until: start };
+        }
         const source = context.createBufferSource();
         const gain = context.createGain();
         source.buffer = song;
@@ -80,10 +113,7 @@ const MenuSongPlayer = (function () {
         gain.connect(output);
         gain.connect(analyser);
         source.start(start, toSeconds(from));
-        const next = { source, gain, start, from, loop, rate };
-        waiting = section ? { section, until: start } : null;
-        section = next;
-        return next;
+        Object.assign(next, { source, gain, start, isSilent: false });
     }
 
     function stop({ source, gain }, time) {
@@ -94,7 +124,7 @@ const MenuSongPlayer = (function () {
     }
 
     function silence() {
-        if (section) stop(section, context.currentTime);
+        if (section && !section.isSilent) stop(section, context.currentTime);
         section = null;
         waiting = null;
     }
@@ -104,17 +134,17 @@ const MenuSongPlayer = (function () {
     }
 
     // 끊는 소리가 박자에 묻히게 다음 박자를 찾음
-    function findNextBeat() {
-        const now = context.currentTime + 0.05;
-        if (!section || now < section.start) return now;
-        const beat = BEAT / section.rate;
-        return section.start + Math.ceil((now - section.start) / beat) * beat;
+    function findNextBeat({ start, rate }) {
+        const now = context.currentTime + READY;
+        if (now < start) return now;
+        const beat = BEAT / rate;
+        return start + Math.ceil((now - start) / beat) * beat;
     }
 
     // 화면이 지금 그려야 할 것. 블루투스 이어폰처럼 소리가 늦게 나오는 만큼 화면도 늦춤
     function look() {
         if (!section) return null;
-        const time = context.currentTime - (context.outputLatency || 0);
+        const time = section.isSilent ? performance.now() / 1000 : context.currentTime - (context.outputLatency || 0);
         const shown = waiting && time < waiting.until ? waiting.section : section;
         const { from, loop, rate, start } = shown;
         let beats = from * 4 + Math.max(0, time - start) * rate / BEAT;
@@ -123,9 +153,9 @@ const MenuSongPlayer = (function () {
         return isOver ? null : { section: shown, beats, bar: Math.floor(beats / 4) };
     }
 
-    // 사람 목소리가 있는 높이(300~3000Hz)의 크기. 0~1
+    // 사람 목소리가 있는 높이(300~3000Hz)의 크기. 0~1. 소리가 없을 때는 반 박마다 입을 벌림
     function loudness() {
-        if (!analyser) return 0;
+        if (!section || section.isSilent) return SILENT_MOUTH * (1 - look()?.beats * 2 % 1 || 0);
         analyser.getByteFrequencyData(waves);
         const step = context.sampleRate / analyser.fftSize;
         const voice = waves.subarray(Math.round(300 / step), Math.round(3000 / step));
@@ -171,16 +201,11 @@ const MenuSongPlayer = (function () {
         return volume;
     }
 
-    // 전화가 오거나 해서 소리 장치가 멈춰 있는 상태
-    function isStuck() {
-        return context.state !== 'running';
-    }
-
     document.addEventListener('visibilitychange', () => {
         if (!context) return;
         if (document.hidden) context.suspend();
-        else context.resume();
+        else open();
     });
 
-    return { preload, open, play, silence, look, loudness, crash, scratch, setMuted, isStuck };
+    return { open, canHear, watch, play, silence, look, loudness, crash, scratch, setMuted };
 })();

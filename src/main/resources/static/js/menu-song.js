@@ -1,5 +1,5 @@
 /*
- * 메뉴 고르는 화면. 노래 '아무거나' 후렴에 맞춰 메뉴가 바뀌고, 멈추거나 후렴이 끝나면 그 메뉴로 정해짐
+ * 메뉴 고르는 화면. 들어오면 노래 '아무거나' 후렴에 맞춰 메뉴가 바로 돌고, 멈추면 그 메뉴로 정해짐
  */
 (function () {
     'use strict';
@@ -22,8 +22,11 @@
         { text: '죄송합니다', line: '괜찮아요 이거 드세요' },
         { text: '그래도 싫어요', style: 'line', line: '그냥 이거 드세요' }
     ];
-    const CUSTOM_LINE = '네가 적은 것 중에서';
-    const SENT_LINE = '친구가 고른 메뉴';
+    const CUSTOM_LINE = '네가 담은 것 중에서';
+    const STOP_BUTTON = { text: '멈춰', style: 'wide', onClick: () => land('button') };
+    const SOUND_BUTTONS = { on: '소리 끄기', off: '소리 켜기', wait: '노래 듣기' };
+    const SENT_HEADING = '친구가 보낸 메뉴';
+    const SENT_LINE = '이거 먹자고 합니다';
 
     // 노래의 마디 번호. 후렴 네 마디가 0 과 12 에서 시작하고, 24 부터는 나팔 반주로 끝남
     const HOOK_BARS = 4;
@@ -35,18 +38,19 @@
     // 글자마다 칸을 나누면 보통 띄어쓰기는 폭이 사라져 안 줄어드는 빈칸을 씀
     const BLANK = '\u00a0';
     const MAX_NAME = 20;
+    const MUTED_KEY = 'menuSongMuted';
     const DOUBLE_TAP = 250;
     const RAIN_COUNT = 16;
 
     const find = id => document.getElementById(id);
     const stage = find('song-stage');
-    const intro = find('song-intro');
-    const now = find('song-now');
+    const heading = find('song-heading');
+    const defaultHeading = heading.textContent;
     const title = find('song-title');
     const lyricBox = find('song-lyric');
     const buttonBox = find('song-buttons');
-    const introButtons = [...buttonBox.children];
-    const startButton = find('song-start');
+    const flavorBox = find('song-flavors');
+    const ownLink = find('song-own-link');
     // 노래하는 동안에는 화면에서 빠지므로 미리 잡아 둠
     const flavorChips = [...document.querySelectorAll('[data-flavor]')];
     const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -55,8 +59,8 @@
     let letterBoxes = [];
     let shownLyric = '';
     let isDrawing = false;
-    // 친구가 보낸 메뉴로 들어온 사람은 다시 고를 때 원래 안내로 돌아감
-    let resetIntro = () => { };
+    let isOpening = false;
+    let isMuted = readMuted();
 
     function createRound(customNames) {
         return { used: new Set(), look: 0, menu: null, customNames, isRolling: false, section: null, flip: -1 };
@@ -64,19 +68,49 @@
 
     /* ===== 진행 ===== */
 
-    async function begin(source, customNames) {
-        const opening = MenuSongPlayer.open();
-        setButtons([{ text: '노래를 불러오는 중', style: 'wide', onClick: () => { } }]);
-        await opening;
-        MenuSongShare.track('menu_song_start', { source });
-        round = createRound(customNames);
-        intro.hidden = true;
-        now.hidden = false;
+    /*
+     * 첫 화면. 누르지 않아도 메뉴가 돌고, 멈출 때까지 후렴만 되풀이함. 친구가 보낸 메뉴가 있으면 돌리지 않고 보여 줌.
+     * 다시 고를 때도 여기로 오고, 국물·매운맛 고른 것은 그대로 남음
+     */
+    function showOpening(sent) {
+        isOpening = true;
+        round = createRound();
+        heading.textContent = sent ? SENT_HEADING : defaultHeading;
+        stage.dataset.look = '';
+        stage.dataset.opening = '';
+        find('song-count').textContent = '';
+        find('song-rain').replaceChildren();
+        title.classList.remove('landed');
+        if (sent) {
+            round.menu = sent;
+            round.used.add(sent.name);
+            showOffer();
+        } else {
+            round.isRolling = true;
+            round.landBar = Infinity;
+            flipMenu();
+            setButtons([STOP_BUTTON]);
+            buttonBox.prepend(flavorBox);
+            buttonBox.append(ownLink);
+        }
+        round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: [HOOK_STARTS[0], HOOK_BARS] });
+        if (!isDrawing) draw();
     }
 
-    async function start() {
-        await begin('button');
-        roll(HOOK_STARTS[0]);
+    function leaveOpening(source) {
+        if (!isOpening) return;
+        isOpening = false;
+        delete stage.dataset.opening;
+        MenuSongShare.track('menu_song_start', { source });
+    }
+
+    // 첫 화면 밖의 단추에서 시작할 때 씀
+    function begin(source, customNames) {
+        stage.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth' });
+        MenuSongPlayer.open();
+        isOpening = true;
+        leaveOpening(source);
+        round = createRound(customNames);
     }
 
     // from 마디부터 후렴을 부르는 동안 메뉴가 반 박마다 바뀜
@@ -88,9 +122,7 @@
         title.classList.remove('landed');
         flipMenu();
         round.section = MenuSongPlayer.play({ from, loop: VERSE, rate: LOOKS[round.look].rate });
-        const { section } = round;
-        setTimeout(() => { if (round.section === section && MenuSongPlayer.isStuck()) land(); }, 1200);
-        setButtons([{ text: '멈춰', style: 'wide', onClick: () => land('button') }]);
+        setButtons([STOP_BUTTON]);
         if (!isDrawing) draw();
     }
 
@@ -98,6 +130,11 @@
         if (!round.isRolling) return;
         round.isRolling = false;
         round.used.add(round.menu.name);
+        if (isOpening) {
+            leaveOpening('stop');
+            wear(0);
+            round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: VERSE });
+        }
         MenuSongPlayer.crash();
         MenuSongShare.track('menu_song_land', { menu_name: labelOf(round.menu), by });
         showOffer();
@@ -115,6 +152,7 @@
     }
 
     function refuse() {
+        leaveOpening('shared');
         MenuSongPlayer.scratch();
         MenuSongShare.track('menu_song_refuse', { menu_name: labelOf(round.menu), refused: round.look + 1 });
         if (round.look === LAST_LOOK) {
@@ -148,6 +186,7 @@
     }
 
     function accept() {
+        leaveOpening('shared');
         MenuSongShare.track('menu_song_accept', { menu_name: labelOf(round.menu), refused: round.look });
         finish();
     }
@@ -169,22 +208,9 @@
                 text: '근처 식당 찾기', href: 'https://map.naver.com/p/search/' + encodeURIComponent(menu.name),
                 onClick: () => MenuSongShare.track('menu_song_map', { menu_name: labelOf(menu) })
             },
-            { text: '다시 고르기', style: 'line', onClick: () => round.customNames ? startCustom(round.customNames) : showIntro() }
+            { text: '다시 고르기', style: 'line', onClick: () => round.customNames ? startCustom(round.customNames) : showOpening() }
         ]);
         if (!isDrawing) draw();
-    }
-
-    // 처음 화면으로. 국물·매운맛 고른 것은 그대로 남음
-    function showIntro() {
-        MenuSongPlayer.silence();
-        resetIntro();
-        stage.dataset.look = '';
-        find('song-count').textContent = '';
-        find('song-rain').replaceChildren();
-        intro.hidden = false;
-        now.hidden = true;
-        buttonBox.replaceChildren(...introButtons);
-        startButton.focus({ preventScroll: true });
     }
 
     /* ===== 메뉴 고르기 ===== */
@@ -196,7 +222,7 @@
     }
 
     function findCandidates() {
-        if (round.customNames) return findCustom().map(name => createCustomMenu(name, CUSTOM_LINE));
+        if (round.customNames) return findCustom().map(findOrCreate);
         const flavor = Object.entries(readFlavor());
         const fresh = MENU_SONG_DATA.menus.filter(menu => !round.used.has(menu.name)
             && flavor.every(([kind, value]) => menu[kind] === value));
@@ -210,6 +236,11 @@
         if (names.length) return names;
         round.used.clear();
         return round.customNames;
+    }
+
+    // 담은 이름이 메뉴 목록에 있으면 그 메뉴의 그림과 한 줄을 씀
+    function findOrCreate(name) {
+        return MENU_SONG_DATA.menus.find(menu => menu.name === name) || createCustomMenu(name, CUSTOM_LINE);
     }
 
     function createCustomMenu(name, line) {
@@ -230,22 +261,12 @@
         return menu.isCustom ? 'custom' : menu.name;
     }
 
-    async function startCustom(names) {
-        stage.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth' });
-        await begin('custom', names);
+    function startCustom(names) {
+        begin('custom', names);
         roll(HOOK_STARTS[0]);
     }
 
     /* ===== 화면 ===== */
-
-    // 바꾸기 전 글을 돌려줌
-    function setIntro(...texts) {
-        return ['song-heading', 'song-guide'].map((id, i) => {
-            const before = find(id).textContent;
-            find(id).textContent = texts[i];
-            return before;
-        });
-    }
 
     function wear(look) {
         stage.dataset.look = LOOKS[look].name;
@@ -347,7 +368,8 @@
         const half = Math.floor(beats * 2);
         if (half === round.flip) return;
         round.flip = half;
-        flipMenu();
+        // 첫 화면은 읽을 수 있게 한 박에 한 번, 움직임을 줄인 기기는 두 박에 한 번 바꿈
+        if (half % (isCalm ? 4 : isOpening ? 2 : 1) === 0) flipMenu();
         const lyric = HOOK_LYRICS[bar % 2];
         if (lyric !== shownLyric) setLyric(lyric);
         // 가사는 반 박에 한 글자, 박수는 한 박에 한 번
@@ -360,38 +382,51 @@
         });
     }
 
-    /* ===== 소리 끄기와 조건 단추 ===== */
-
-    function setMuted(muted) {
-        MenuSongPlayer.setMuted(muted);
-        const button = find('song-mute');
-        button.textContent = muted ? '소리 켜기' : '소리 끄기';
-        button.setAttribute('aria-pressed', muted);
-    }
+    /* ===== 소리와 조건 단추 ===== */
 
     function readMuted() {
-        try { return localStorage.getItem('menuSongMuted') === 'yes'; } catch (error) { return false; }
+        try { return localStorage.getItem(MUTED_KEY) === 'yes'; } catch (error) { return false; }
     }
 
-    find('song-mute').addEventListener('click', event => {
-        const muted = event.currentTarget.getAttribute('aria-pressed') !== 'true';
-        setMuted(muted);
-        try { localStorage.setItem('menuSongMuted', muted ? 'yes' : 'no'); } catch (error) { /* 저장이 막힌 창에서는 기억만 못 함 */ }
+    function setMuted(muted) {
+        isMuted = muted;
+        MenuSongPlayer.setMuted(muted);
+        showSound();
+    }
+
+    // 브라우저가 소리를 막고 있으면(wait) 누르면 노래가 나온다고 알림
+    function showSound() {
+        const canHear = MenuSongPlayer.canHear();
+        const sound = isMuted ? 'off' : (canHear ? 'on' : 'wait');
+        if (sound === 'on' && !stage.dataset.heard) {
+            stage.dataset.heard = 'yes';
+            MenuSongShare.track('menu_song_sound', { how: navigator.userActivation?.hasBeenActive === false ? 'auto' : 'touch' });
+        }
+        stage.dataset.sound = sound;
+        find('song-mute').textContent = SOUND_BUTTONS[sound];
+    }
+
+    find('song-mute').addEventListener('click', () => {
+        setMuted(stage.dataset.sound === 'on');
+        try { localStorage.setItem(MUTED_KEY, isMuted ? 'yes' : 'no'); } catch (error) { /* 저장이 막힌 창에서는 기억만 못 함 */ }
     });
-    setMuted(readMuted());
+    MenuSongPlayer.watch(showSound);
+    // 무대 어디를 눌러도 막혀 있던 소리가 켜짐. 누른 단추가 할 일보다 먼저 켬
+    stage.addEventListener('click', () => MenuSongPlayer.open(), true);
 
     // 국물 있게와 국물 없이는 같이 켜지지 않음
     flavorChips.forEach(chip => chip.addEventListener('click', () => {
         const isOn = chip.getAttribute('aria-pressed') === 'true';
         flavorChips.filter(other => other.dataset.flavor === chip.dataset.flavor).forEach(other => other.setAttribute('aria-pressed', false));
         chip.setAttribute('aria-pressed', !isOn);
+        flipMenu();
     }));
 
-    /* ===== 시작하는 길 네 가지: 버튼, 친구가 보낸 주소, 메뉴 목록, 직접 적은 후보 ===== */
+    /* ===== 시작하는 길 네 가지: 첫 화면, 친구가 보낸 주소, 메뉴 목록, 직접 담은 후보 ===== */
 
     // 이미 정해진 메뉴는 돌리지 않고 바로 보여 줌
-    async function playMenu(menu, source) {
-        await begin(source);
+    function playMenu(menu, source) {
+        begin(source);
         round.menu = menu;
         round.used.add(menu.name);
         wear(0);
@@ -407,23 +442,16 @@
         return name && name.length <= MAX_NAME ? createCustomMenu(name, SENT_LINE) : null;
     }
 
-    const sent = findSent();
-    if (sent) {
-        const [heading, guide] = setIntro('친구가 메뉴를 보냈습니다', '싫으면 다른 메뉴로 바꿀 수 있습니다');
-        resetIntro = () => setIntro(heading, guide);
-        setButtons([{ text: '노래 듣기', style: 'wide', onClick: () => playMenu(sent, 'shared') }]);
-    }
-    startButton.addEventListener('click', start);
-
     document.querySelectorAll('[data-song]').forEach(button => button.addEventListener('click', () => {
         const menu = MENU_SONG_DATA.menus.find(item => item.name === button.dataset.song);
-        stage.scrollIntoView({ behavior: isCalm ? 'auto' : 'smooth' });
         playMenu(menu, 'list');
     }));
 
+    setMuted(isMuted);
+    showOpening(findSent());
     // 화면을 다 받은 뒤에 노래를 받아 첫 화면이 늦어지지 않게 함
-    if (document.readyState === 'complete') MenuSongPlayer.preload();
-    else window.addEventListener('load', MenuSongPlayer.preload);
+    if (document.readyState === 'complete') MenuSongPlayer.open();
+    else window.addEventListener('load', MenuSongPlayer.open);
 
     window.MenuSong = { startCustom };
 })();
