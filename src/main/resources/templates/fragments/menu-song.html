@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!--/* google-side-rail-overlap=false: 양옆 자동광고 세로 띠가 노래 화면을 덮지 못하게 하는 애드센스 공식 표시 */-->
-<main th:fragment="stage" class="song-stage" id="song-stage" data-look="" google-side-rail-overlap="false">
+<!--/* 애드센스 공식 표시 2개. google-side-rail-overlap=false: 양옆 세로 광고가 노래 화면을 못 덮게 함. google-anno-skip: 글자 사이에 광고 단추를 못 끼우게 함 */-->
+<main th:fragment="stage" class="song-stage google-anno-skip" id="song-stage" data-look="" google-side-rail-overlap="false">
     <div class="song-bar">
         <p id="song-count"></p>
         <button class="song-mute" id="song-mute" type="button" aria-pressed="false">소리 끄기</button>

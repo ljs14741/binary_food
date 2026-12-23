@@ -428,6 +428,23 @@
   padding-top: 8px;
 }
 
+/* 세로로 든 폰: 화면 맨 아래에 자동광고 띠가 붙으므로 단추가 가리지 않을 만큼 무대를 줄이고, 글자 자리를 덜어 밥그릇을 크게 둠 */
+@media (max-width: 700px) and (orientation: portrait) {
+  .song-stage {
+    height: calc(100vh - var(--bw-header-height, 64px) - 56px);
+    height: calc(100svh - var(--bw-header-height, 64px) - 56px);
+  }
+
+  .song-words {
+    height: clamp(164px, 26svh, 236px);
+    margin-top: -24px;
+    pointer-events: none; /* 위로 겹친 만큼 소리 끄기 단추를 못 누르게 되는 것을 막음 */
+  }
+
+  .song-title { font-size: clamp(30px, min(calc((100vw - 40px) / var(--song-letters, 3)), 10svh), 96px); }
+  .song-lyric { font-size: clamp(24px, min(calc((100vw - 40px) / var(--song-letters, 3)), 6svh), 60px); }
+}
+
 /* 눕힌 폰: 밥그릇을 왼쪽, 가사와 버튼을 오른쪽에 둠 */
 @media (max-height: 520px) and (orientation: landscape) {
   .song-stage {
