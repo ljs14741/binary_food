@@ -28,12 +28,39 @@
     const SENT_HEADING = '친구가 보낸 메뉴';
     const SENT_LINE = '이거 먹자고 합니다';
 
-    // 노래의 마디 번호. 후렴 네 마디가 0 과 12 에서 시작하고, 24 부터는 나팔 반주로 끝남
+    // 노래의 마디 번호. 후렴 네 마디가 0 과 12 에서 시작하고, 24 부터는 나팔 반주로 31.5 에서 끝남
     const HOOK_BARS = 4;
     const HOOK_STARTS = [0, 12];
     const VERSE = [0, 24];
     const BRASS = 24;
-    const HOOK_LYRICS = ['아무 아무 아무거나', '짝 짝 짝 짝'];
+    const WHOLE_SONG = [0, 31.5];
+
+    // 글자를 부르는 때. 그 줄이 시작한 뒤로 몇 번째 반 박인지. 안 적은 줄은 반 박에 한 글자
+    const EACH_BEAT = [0, 2, 4, 6];
+    const REFUSAL = [2, 4, 5, 6, 8, 10, 12];
+    const LYRICS = [
+        { bar: 0, text: '아무 아무 아무거나' },
+        { bar: 1, text: '짝 짝 짝 짝', times: EACH_BEAT },
+        { bar: 2, text: '아무 아무 아무거나' },
+        { bar: 3, text: '짝 짝 짝 짝', times: EACH_BEAT },
+        { bar: 4, text: '뭐든 좋다 해 놓고' },
+        { bar: 5, text: '아 그건 좀 별론데', times: REFUSAL },
+        { bar: 7, text: '아무 아무 아무거나' },
+        { bar: 8, text: '아무 아무 아무거나' },
+        { bar: 9, text: '김치찌개 먹자니까' },
+        { bar: 10, text: '아 그건 좀 별론데', times: REFUSAL },
+        { bar: 12, text: '아무 아무 아무거나' },
+        { bar: 13, text: '짝 짝 짝 짝', times: EACH_BEAT },
+        { bar: 14, text: '아무 아무 아무거나' },
+        { bar: 15, text: '짝 짝 짝 짝', times: EACH_BEAT },
+        { bar: 16, text: '뭐든 좋다 해 놓고' },
+        { bar: 17, text: '아 그건 좀 별론데', times: REFUSAL },
+        { bar: 19, text: '아무 아무 아무거나' },
+        { bar: 20, text: '아무 아무 아무거나' },
+        { bar: 21, text: '돈까스를 먹자니까' },
+        { bar: 22, text: '아 그건 좀 별론데', times: REFUSAL },
+        ...[24, 25, 26, 27, 28, 29, 30, 31].map(bar => ({ bar, text: '♪ ♪ ♪ ♪', times: EACH_BEAT }))
+    ];
 
     // 글자마다 칸을 나누면 보통 띄어쓰기는 폭이 사라져 안 줄어드는 빈칸을 씀
     const BLANK = '\u00a0';
@@ -69,7 +96,7 @@
     /* ===== 진행 ===== */
 
     /*
-     * 첫 화면. 누르지 않아도 메뉴가 돌고, 멈출 때까지 후렴만 되풀이함. 친구가 보낸 메뉴가 있으면 돌리지 않고 보여 줌.
+     * 첫 화면. 누르지 않아도 메뉴가 돌고, 노래는 멈출 때까지 처음부터 끝까지 되풀이함. 친구가 보낸 메뉴가 있으면 돌리지 않고 보여 줌.
      * 다시 고를 때도 여기로 오고, 국물·매운맛 고른 것은 그대로 남음
      */
     function showOpening(sent) {
@@ -93,7 +120,7 @@
             buttonBox.prepend(flavorBox);
             buttonBox.append(ownLink);
         }
-        round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: [HOOK_STARTS[0], HOOK_BARS] });
+        round.section = MenuSongPlayer.play({ from: WHOLE_SONG[0], loop: WHOLE_SONG });
         if (!isDrawing) draw();
     }
 
@@ -133,7 +160,6 @@
         if (isOpening) {
             leaveOpening('stop');
             wear(0);
-            round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: VERSE });
         }
         MenuSongPlayer.crash();
         MenuSongShare.track('menu_song_land', { menu_name: labelOf(round.menu), by });
@@ -370,10 +396,10 @@
         round.flip = half;
         // 첫 화면은 읽을 수 있게 한 박에 한 번, 움직임을 줄인 기기는 두 박에 한 번 바꿈
         if (half % (isCalm ? 4 : isOpening ? 2 : 1) === 0) flipMenu();
-        const lyric = HOOK_LYRICS[bar % 2];
-        if (lyric !== shownLyric) setLyric(lyric);
-        // 가사는 반 박에 한 글자, 박수는 한 박에 한 번
-        paintLetters(bar % 2 ? Math.floor(half % 8 / 2) : half % 8);
+        const line = LYRICS.findLast(item => item.bar <= bar);
+        if (line.text !== shownLyric) setLyric(line.text);
+        const passed = half - line.bar * 8;
+        paintLetters(line.times ? line.times.findLastIndex(time => time <= passed) : passed);
     }
 
     function paintLetters(index) {
