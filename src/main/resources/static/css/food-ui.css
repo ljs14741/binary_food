@@ -13,7 +13,7 @@
 }
 
 .bw-food-section:first-child {
-  padding-top: 1rem;
+  padding-top: 2rem;
 }
 
 .bw-food-section-head {
@@ -213,8 +213,12 @@
   flex: 1;
 }
 
+.button-container [hidden] {
+  display: none;
+}
+
 /* 추가·삭제는 보조 버튼 */
-#userInputForm .button-container button:not(:last-child) {
+.food-bottom-box .food-sub-button {
   flex: 0 0 auto;
   background: transparent;
   border: 1px solid var(--bw-border-strong);
@@ -222,7 +226,7 @@
   box-shadow: none;
 }
 
-#userInputForm .button-container button:not(:last-child):hover {
+.food-bottom-box .food-sub-button:hover {
   border-color: var(--bw-accent);
   color: var(--bw-accent);
 }

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <!--/* 제목·설명은 때별 화면마다 다르고, 친구가 보낸 주소면 카톡 미리보기에 그 메뉴가 뜸 */-->
+    <th:block th:fragment="seo"
+              th:with="siteUrl='https://food.binaryworld.kr/',
+                       pageUrl=${siteUrl + (time != null ? time.path : '')},
+                       pageTitle=${time != null ? time.topic + ' 랜덤 뽑기, ' + time.question : '랜덤 음식 뽑기, 오늘 뭐 먹지? 음식 추천'},
+                       pageDescription=${time != null
+                           ? time.question + ' 노래에 맞춰 바뀌는 ' + time.label + ' 메뉴 ' + #lists.size(listedSongs) + '가지에서 랜덤으로 뽑습니다. 국물과 매운맛도 고를 수 있습니다.'
+                           : '오늘 뭐 먹지 고민될 때 쓰는 랜덤 음식 뽑기입니다. 노래에 맞춰 메뉴가 바뀌고, 멈추면 그 메뉴로 정해집니다. 점심, 저녁, 야식, 술안주 메뉴를 뽑을 수 있습니다.'},
+                       shareTitle=${shared != null ? '오늘은 ' + shared.name() + ' 먹자' : (time != null ? time.question : '오늘 뭐 먹지?')},
+                       shareDescription=${shared != null ? '친구가 보낸 메뉴입니다. 밥그릇이 노래하며 기다립니다' : '밥그릇이 노래로 메뉴를 골라 줍니다'},
+                       shareUrl=${shared != null ? siteUrl + '?song=' + #uris.escapeQueryParam(shared.name()) : pageUrl}">
+        <title th:text="${pageTitle + ' | Binary World'}">랜덤 음식 뽑기</title>
+        <meta name="description" th:content="${pageDescription}">
+        <meta name="robots" content="index, follow">
+        <meta name="author" content="Binary World">
+        <link rel="canonical" th:href="${pageUrl}">
+
+        <!--/* og:url 도 공유 주소여야 카톡이 일반 주소의 제목으로 바꾸지 않음 */-->
+        <meta property="og:type" content="website">
+        <meta property="og:url" th:content="${shareUrl}">
+        <meta property="og:title" th:content="${shareTitle}">
+        <meta property="og:description" th:content="${shareDescription}">
+        <meta property="og:image" content="https://food.binaryworld.kr/img/menu-song-share.png">
+        <meta property="og:image:width" content="1200">
+        <meta property="og:image:height" content="630">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" th:content="${shareTitle}">
+        <meta name="twitter:description" th:content="${shareDescription}">
+        <meta name="twitter:image" content="https://food.binaryworld.kr/img/menu-song-share.png">
+    </th:block>
+</head>
+</html>

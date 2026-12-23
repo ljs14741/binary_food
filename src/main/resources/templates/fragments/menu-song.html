@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* google-side-rail-overlap=false: 양옆 자동광고 세로 띠가 노래 화면을 덮지 못하게 하는 애드센스 공식 표시 */-->
+<main th:fragment="stage" class="song-stage" id="song-stage" data-look="" google-side-rail-overlap="false">
+    <div class="song-bar">
+        <p id="song-count"></p>
+        <button class="song-mute" id="song-mute" type="button" aria-pressed="false">소리 끄기</button>
+    </div>
+    <div class="song-rain" id="song-rain" aria-hidden="true"></div>
+    <div class="song-words">
+        <div id="song-intro">
+            <p class="song-topic" th:text="${time != null ? time.topic + ' 랜덤 뽑기' : '랜덤 음식 뽑기'}">랜덤 음식 뽑기</p>
+            <h1 id="song-heading" th:text="${time != null ? time.question : '오늘 뭐 먹지?'}">오늘 뭐 먹지?</h1>
+            <p id="song-guide">노래가 나오는 동안 메뉴가 계속 바뀝니다. 먹고 싶은 게 보이면 멈추세요</p>
+        </div>
+        <div class="song-now" id="song-now" aria-hidden="true" hidden>
+            <p class="song-emoji" id="song-emoji"></p>
+            <p class="song-title" id="song-title"></p>
+            <p class="song-lyric" id="song-lyric"></p>
+        </div>
+    </div>
+    <p class="song-status" id="song-status" role="status"></p>
+    <div class="song-bowl"><th:block th:replace="~{fragments/song-bowl :: bowl}"/><th:block th:replace="~{fragments/song-boss :: boss}"/></div>
+    <div class="song-buttons" id="song-buttons">
+        <div class="song-flavors">
+            <button type="button" data-flavor="soup" data-value="yes" aria-pressed="false">국물 있게</button>
+            <button type="button" data-flavor="soup" data-value="no" aria-pressed="false">국물 없이</button>
+            <button type="button" data-flavor="hot" data-value="yes" aria-pressed="false">매운 거</button>
+            <button type="button" data-flavor="hot" data-value="no" aria-pressed="false">안 매운 거</button>
+        </div>
+        <button class="song-button wide" id="song-start" type="button">노래 시작</button>
+        <a class="song-button plain" href="#food-draw">노래 없이 바로 뽑기</a>
+    </div>
+    <p class="song-toast" id="song-toast" role="status"></p>
+</main>
+
+<!--/* 뽑을 수 있는 메뉴. 첫 화면은 많아서 접어 둠 */-->
+<section th:fragment="list" class="bw-food-section" aria-labelledby="song-list-title">
+    <div class="bw-food-section-head">
+        <h2 id="song-list-title" th:text="${(time != null ? time.label + ' ' : '') + '메뉴 ' + #lists.size(listedSongs) + '가지'}">메뉴</h2>
+        <p>누르면 밥그릇이 노래하며 그 메뉴를 권합니다</p>
+    </div>
+    <nav class="song-times" aria-label="때별 메뉴 추천">
+        <a href="/" th:attr="aria-current=${time == null ? 'page' : null}">전체</a>
+        <a th:each="mealTime : ${mealTimes}" th:href="${'/' + mealTime.path}" th:text="${mealTime.topic}"
+           th:attr="aria-current=${mealTime == time ? 'page' : null}"></a>
+    </nav>
+    <details class="song-list-box" th:open="${time != null}">
+        <summary>메뉴 모두 보기</summary>
+        <ul class="song-list">
+            <li th:each="song : ${listedSongs}">
+                <button type="button" th:data-song="${song.name()}">
+                    <span aria-hidden="true" th:text="${song.emoji()}"></span>
+                    <b th:text="${song.name()}"></b>
+                    <small th:text="${song.line()}"></small>
+                </button>
+            </li>
+        </ul>
+    </details>
+</section>
+
+<th:block th:fragment="scripts">
+    <script th:inline="javascript">
+        var MENU_SONG_DATA = {
+            menus: /*[[${songs}]]*/ [],
+            time: /*[[${time}]]*/ null,
+            shared: /*[[${shared}]]*/ null,
+            kakaoJsKey: '8b68c737be6b8e9a8007c61ee6f9b8da'
+        };
+    </script>
+    <script th:src="@{/js/menu-song-player.js(v=1)}" defer></script>
+    <script th:src="@{/js/menu-song-bowl.js(v=1)}" defer></script>
+    <script th:src="@{/js/menu-song-boss.js(v=1)}" defer></script>
+    <script th:src="@{/js/menu-song-share.js(v=1)}" defer></script>
+    <script th:src="@{/js/menu-song.js(v=1)}" defer></script>
+</th:block>
+</body>
+</html>

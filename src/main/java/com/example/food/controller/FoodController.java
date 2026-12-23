@@ -4,30 +4,30 @@ import org.springframework.web.servlet.view.RedirectView;
 import org.springframework.http.HttpStatus;
 import com.example.food.dto.FoodCategoryDTO;
 import com.example.food.dto.FoodDTO;
+import com.example.food.dto.MealTime;
 import com.example.food.entity.Food;
 import com.example.food.entity.FoodCategory;
 import com.example.food.service.FoodCategoryService;
 import com.example.food.service.FoodService;
+import com.example.food.service.MenuSongService;
 import com.example.food.service.VisitorService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @Controller
 @RequiredArgsConstructor
 public class FoodController {
-    @Autowired
-    private FoodCategoryService foodCategoryService;
 
-    @Autowired
-    private FoodService foodService;
+    private final FoodCategoryService foodCategoryService;
+
+    private final FoodService foodService;
+
+    private final MenuSongService menuSongService;
 
     private final VisitorService visitorService;
 
@@ -39,10 +39,28 @@ public class FoodController {
         return view;
     }
 
+    // song 은 친구가 보낸 메뉴. 모르는 값이면 일반 첫 화면이 됨
     @GetMapping("/")
-    public String foodMain(Model model, HttpServletRequest request, HttpServletResponse response) {
-        List<FoodCategoryDTO> categories = foodCategoryService.getAllCategories();
-        model.addAttribute("categories", categories);
+    public String foodMain(@RequestParam(required = false) String song, Model model,
+                           HttpServletRequest request, HttpServletResponse response) {
+        model.addAttribute("shared", menuSongService.findShared(song).orElse(null));
+        model.addAttribute("listedSongs", menuSongService.findAll());
+        return showFood(model, request, response);
+    }
+
+    @GetMapping("/{path:lunch|dinner|late-night|drink}")
+    public String foodByTime(@PathVariable String path, Model model,
+                             HttpServletRequest request, HttpServletResponse response) {
+        MealTime time = MealTime.findByPath(path).orElseThrow();
+        model.addAttribute("time", time);
+        model.addAttribute("listedSongs", menuSongService.findByTime(time));
+        return showFood(model, request, response);
+    }
+
+    private String showFood(Model model, HttpServletRequest request, HttpServletResponse response) {
+        model.addAttribute("categories", foodCategoryService.getAllCategories());
+        model.addAttribute("songs", menuSongService.findAll());
+        model.addAttribute("mealTimes", MealTime.values());
         visitorService.countVisitIfNeeded(request, response, "food");
         return "food";
     }

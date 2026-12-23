@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* 여섯 번 거절하면 나오는 사장님. grumpy 와 happy 표정은 menu-song.css 가 골라 보여 주고, song-boss- 로 시작하는 id 는 menu-song-boss.js 가 움직임 */-->
+<th:block th:fragment="boss">
+<svg class="song-boss" viewBox="0 0 320 300" role="img" aria-label="겨자색 맨투맨을 입은 사장님">
+  <ellipse cx="160" cy="287" rx="70" ry="8" fill="#000" opacity=".2"/>
+  <g fill="#34405e"><path d="M130 248H157V277H130Z"/><path d="M163 248H190V277H163Z"/></g>
+  <path d="M120 285C120 275 128 271 138 271H157V285Z" fill="#fff"/><g class="song-boss-foot"><path d="M200 285C200 275 192 271 182 271H163V285Z" fill="#fff"/></g>
+  <g id="song-boss-body">
+    <g class="grumpy"><path d="M118 210C92 218 92 240 116 246M202 210C228 218 228 240 204 246" stroke="#e39a35" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+    <path d="M128 192C110 198 106 224 110 250C112 258 208 258 210 250C214 224 210 198 192 192Z" fill="#f4b04a"/>
+    <path d="M110 246H210C209 260 111 260 110 246Z" fill="#dd932c"/>
+    <path d="M136 190C142 204 178 204 184 190" stroke="#dd932c" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <rect x="172" y="212" width="22" height="13" rx="3" fill="#3c6cc4"/><text x="183" y="222.500" font-size="10" font-weight="800" text-anchor="middle" fill="#fff" font-family="system-ui, sans-serif">01</text>
+    <g class="grumpy" fill="#ffe0c7"><circle cx="117" cy="247" r="9.500"/><circle cx="203" cy="247" r="9.500"/></g>
+    <g id="song-boss-head">
+      <g fill="#ffd3b5"><circle cx="80" cy="134" r="13"/><circle cx="240" cy="134" r="13"/></g><g fill="#f5a88e"><circle cx="80" cy="135" r="6"/><circle cx="240" cy="135" r="6"/></g>
+      <path d="M82 108C80 44 240 44 238 108C244 160 218 198 160 198C102 198 76 160 82 108Z" fill="#ffe0c7"/>
+      <path d="M156 150Q160 154 164 150" stroke="#e8a283" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <circle cx="196" cy="177" r="2.400" fill="#8a5644"/>
+      <g class="grumpy">
+        <g fill="#ff9a8f" opacity=".7"><ellipse cx="107" cy="163" rx="16" ry="11"/><ellipse cx="213" cy="163" rx="16" ry="11"/></g>
+        <g fill="#2b2428"><ellipse cx="124" cy="141" rx="11" ry="13"/><ellipse cx="196" cy="141" rx="11" ry="13"/></g><g fill="#fff"><circle cx="128" cy="137" r="4.500"/><circle cx="200" cy="137" r="4.500"/><circle cx="120" cy="147" r="2.200"/><circle cx="192" cy="147" r="2.200"/></g>
+        <path d="M110 116Q124 116 136 123M210 116Q196 116 184 123" stroke="#2b2428" stroke-width="7" stroke-linecap="round"/>
+        <path d="M149 174Q154 166 160 171Q166 166 171 174" stroke="#b5544d" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </g>
+      <g class="happy">
+        <g fill="#ff9a8f" opacity=".7"><ellipse cx="106" cy="159" rx="15" ry="10"/><ellipse cx="214" cy="159" rx="15" ry="10"/></g>
+        <path d="M112 117Q123 109 134 115M208 117Q197 109 186 115" stroke="#2b2428" stroke-width="7" stroke-linecap="round" fill="none"/>
+        <path d="M111 145Q124 127 137 145M183 145Q196 127 209 145" stroke="#2b2428" stroke-width="6.500" stroke-linecap="round" fill="none"/>
+        <path d="M138 162Q160 168 182 162C181 180 171 188 160 188S139 180 138 162Z" fill="#a3343a"/><path d="M140 163Q160 168.500 180 163C179 170 172 172 160 172S141 170 140 163Z" fill="#fff"/><path d="M147 182C152 176 168 176 173 182C169 187 165 188 160 188S151 187 147 182Z" fill="#ff8b86"/>
+      </g>
+      <path d="M78 128C56 66 92 18 146 22C152 18 158 18 162 24C168 18 178 18 184 23C232 26 262 72 242 128C241 118 238 110 233 104C212 110 180 98 163 62C148 98 108 112 87 104C82 110 79 118 78 128Z" fill="#2b2428"/>
+      <path d="M160 25C154 12 162 4 174 6C166 10 166 16 168 24Z" fill="#2b2428"/>
+      <path d="M98 72C104 54 118 43 134 40M222 72C216 54 206 45 194 41" stroke="#5d5058" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <g class="grumpy" stroke="#ff5a4a" stroke-width="5" stroke-linecap="round" fill="none"><path d="M247 40Q250 50 240 52M261 42Q258 52 268 55M246 72Q250 62 241 60M262 74Q258 64 268 62" /></g>
+    </g>
+    <g class="happy">
+      <g id="song-boss-cup"><g class="song-boss-steam" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M148 206C142 200 153 197 148 190"/><path d="M174 206C168 200 179 197 174 190"/></g>
+      <path d="M130 214H190L183 262H137Z" fill="#fff"/><path d="M131.500 225H188.500L185 249H135Z" fill="#ef4a35"/><text x="160" y="243" font-size="16" text-anchor="middle" fill="#fff" font-family="'Do Hyeon', sans-serif">컵라면</text>
+      <rect x="124" y="208" width="72" height="9" rx="4.500" fill="#e3e8ea"/></g>
+      <path d="M118 210C96 220 102 238 124 238M202 210C224 220 218 238 196 238" stroke="#e39a35" stroke-width="18" stroke-linecap="round" fill="none"/><circle cx="132" cy="238" r="9.500" fill="#ffe0c7"/><circle cx="188" cy="238" r="9.500" fill="#ffe0c7"/>
+    </g>
+  </g>
+</svg>
+</th:block>
+</body>
+</html>
