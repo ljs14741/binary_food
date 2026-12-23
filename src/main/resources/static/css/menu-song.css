@@ -464,6 +464,18 @@
   .song-stage #song-own-link { display: none; }
 }
 
+/* 넓은 화면: 양옆 세로 광고가 들어갈 자리를 비움 */
+@media (min-width: 1000px) {
+  .song-stage {
+    width: 880px;
+    height: calc(100vh - var(--bw-header-height, 64px) - 24px);
+    height: calc(100svh - var(--bw-header-height, 64px) - 24px);
+    margin: 12px auto 0;
+    border-radius: 20px;
+    overflow: clip;
+  }
+}
+
 /* 눕힌 폰: 밥그릇을 왼쪽, 가사와 버튼을 오른쪽에 둠 */
 @media (max-height: 520px) and (orientation: landscape) {
   .song-stage {
