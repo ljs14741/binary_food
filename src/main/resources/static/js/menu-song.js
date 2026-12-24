@@ -28,38 +28,25 @@
     const SENT_HEADING = '친구가 보낸 메뉴';
     const SENT_LINE = '이거 먹자고 합니다';
 
-    // 노래의 마디 번호. 후렴 네 마디가 0 과 12 에서 시작하고, 24 부터는 나팔 반주로 31.5 에서 끝남
+    // 노래의 마디 번호. 1절(0~13), 나팔 연주(14~17), 가사의 메뉴만 다른 2절(18~31), 나팔 연주(32~39.5) 차례
     const HOOK_BARS = 4;
-    const HOOK_STARTS = [0, 12];
-    const VERSE = [0, 24];
-    const BRASS = 24;
-    const WHOLE_SONG = [0, 31.5];
+    const HOOK_STARTS = [0, 7, 18, 25];
+    // '아 그건 좀 별론데' 두 마디. 12 는 여자 코러스. 30 에서도 부르지만 거기는 되풀이할 때 처음으로 돌아가는 자리라 안 씀
+    const REFUSAL_BARS = 2;
+    const REFUSAL_STARTS = [12, 5, 23];
+    const VERSE = [0, 32];
+    const INTERLUDE = [14, 18];
+    const BRASS = 32;
+    const WHOLE_SONG = [0, 39.5];
 
     // 글자를 부르는 때. 그 줄이 시작한 뒤로 몇 번째 반 박인지. 안 적은 줄은 반 박에 한 글자
     const EACH_BEAT = [0, 2, 4, 6];
     const REFUSAL = [2, 4, 5, 6, 8, 10, 12];
     const LYRICS = [
-        { bar: 0, text: '아무 아무 아무거나' },
-        { bar: 1, text: '짝 짝 짝 짝', times: EACH_BEAT },
-        { bar: 2, text: '아무 아무 아무거나' },
-        { bar: 3, text: '짝 짝 짝 짝', times: EACH_BEAT },
-        { bar: 4, text: '뭐든 좋다 해 놓고' },
-        { bar: 5, text: '아 그건 좀 별론데', times: REFUSAL },
-        { bar: 7, text: '아무 아무 아무거나' },
-        { bar: 8, text: '아무 아무 아무거나' },
-        { bar: 9, text: '김치찌개 먹자니까' },
-        { bar: 10, text: '아 그건 좀 별론데', times: REFUSAL },
-        { bar: 12, text: '아무 아무 아무거나' },
-        { bar: 13, text: '짝 짝 짝 짝', times: EACH_BEAT },
-        { bar: 14, text: '아무 아무 아무거나' },
-        { bar: 15, text: '짝 짝 짝 짝', times: EACH_BEAT },
-        { bar: 16, text: '뭐든 좋다 해 놓고' },
-        { bar: 17, text: '아 그건 좀 별론데', times: REFUSAL },
-        { bar: 19, text: '아무 아무 아무거나' },
-        { bar: 20, text: '아무 아무 아무거나' },
-        { bar: 21, text: '돈까스를 먹자니까' },
-        { bar: 22, text: '아 그건 좀 별론데', times: REFUSAL },
-        ...[24, 25, 26, 27, 28, 29, 30, 31].map(bar => ({ bar, text: '♪ ♪ ♪ ♪', times: EACH_BEAT }))
+        ...createVerse(0, '김치찌개 먹자니까'),
+        ...createNotes(INTERLUDE[0], INTERLUDE[1]),
+        ...createVerse(18, '돈까스를 먹자니까'),
+        ...createNotes(BRASS, WHOLE_SONG[1])
     ];
 
     // 글자마다 칸을 나누면 보통 띄어쓰기는 폭이 사라져 안 줄어드는 빈칸을 씀
@@ -91,6 +78,30 @@
 
     function createRound(customNames) {
         return { used: new Set(), look: 0, menu: null, customNames, isRolling: false, section: null, flip: -1 };
+    }
+
+    /* ===== 가사 ===== */
+
+    function createVerse(start, menuLine) {
+        return [
+            ...createHook(start),
+            { bar: start + 4, text: '뭐든 좋다 해 놓고' },
+            { bar: start + 5, text: '아 그건 좀 별론데', times: REFUSAL },
+            ...createHook(start + 7),
+            { bar: start + 11, text: menuLine },
+            { bar: start + 12, text: '아 그건 좀 별론데', times: REFUSAL }
+        ];
+    }
+
+    function createHook(start) {
+        return [0, 2].flatMap(bar => [
+            { bar: start + bar, text: '아무 아무 아무거나' },
+            { bar: start + bar + 1, text: '짝 짝 짝 짝', times: EACH_BEAT }
+        ]);
+    }
+
+    function createNotes(start, end) {
+        return Array.from({ length: Math.ceil(end - start) }, (_, i) => ({ bar: start + i, text: '♪ ♪ ♪ ♪', times: EACH_BEAT }));
     }
 
     /* ===== 진행 ===== */
@@ -140,11 +151,11 @@
         round = createRound(customNames);
     }
 
-    // from 마디부터 후렴을 부르는 동안 메뉴가 반 박마다 바뀜
-    function roll(from) {
+    // from 마디부터 bars 마디를 부르는 동안 메뉴가 반 박마다 바뀜
+    function roll(from, bars) {
         round.isRolling = true;
         round.flip = -1;
-        round.landBar = HOOK_STARTS.findLast(start => start <= from) + HOOK_BARS;
+        round.landBar = from + bars;
         wear(round.look);
         title.classList.remove('landed');
         flipMenu();
@@ -186,8 +197,8 @@
             return;
         }
         round.look += 1;
-        // 두 번째부터는 후렴의 뒤 두 마디만 불러 빨리 정해지게 함
-        roll(HOOK_STARTS[round.look % 2] + HOOK_BARS / 2);
+        // 노래가 '아 그건 좀 별론데' 로 받아침. 다 부른 뒤에 메뉴가 정해져 말이 중간에 안 잘림
+        roll(REFUSAL_STARTS[(round.look - 1) % REFUSAL_STARTS.length], REFUSAL_BARS);
     }
 
     // 노래를 끊고 사장님이 밥그릇을 밀어내며 나옴. 뭐라고 대답해도 컵라면을 줌
@@ -289,7 +300,7 @@
 
     function startCustom(names) {
         begin('custom', names);
-        roll(HOOK_STARTS[0]);
+        roll(HOOK_STARTS[0], HOOK_BARS);
     }
 
     /* ===== 화면 ===== */
@@ -374,9 +385,12 @@
             return;
         }
         requestAnimationFrame(draw);
-        const isVoice = heard.bar < BRASS;
-        const isHook = isVoice && HOOK_STARTS.some(start => heard.bar >= start && heard.bar < start + HOOK_BARS);
-        const moment = { ...heard, isVoice, isHook };
+        const isVoice = heard.bar < BRASS && !(heard.bar >= INTERLUDE[0] && heard.bar < INTERLUDE[1]);
+        const hookStart = HOOK_STARTS.find(start => heard.bar >= start && heard.bar < start + HOOK_BARS);
+        const isHook = hookStart !== undefined;
+        // 후렴은 한 마디 부르고 한 마디 손뼉 치기를 되풀이함
+        const isClap = isHook && (heard.bar - hookStart) % 2 === 1;
+        const moment = { ...heard, isVoice, isHook, isClap };
         if (round.isRolling && heard.section === round.section) rollOn(moment);
         if (stage.dataset.look === BOSS_LOOK) {
             if (!isCalm) MenuSongBoss.dance(moment);

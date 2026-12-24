@@ -26,13 +26,14 @@ const MenuSongBowl = (function () {
     };
     const VERSE = ['step', 'step', 'shake', 'spin'];
 
-    function chooseDance(bar, isHook) {
-        if (isHook) return bar % 2 ? 'clap' : 'sing';
+    function chooseDance({ bar, isHook, isClap }) {
+        if (isHook) return isClap ? 'clap' : 'sing';
         return VERSE[bar % VERSE.length];
     }
 
-    function dance({ beats, bar, isHook }, energy) {
-        const { x, hop, tilt, turn = 1 } = DANCES[chooseDance(bar, isHook)](beats);
+    function dance(moment, energy) {
+        const { beats } = moment;
+        const { x, hop, tilt, turn = 1 } = DANCES[chooseDance(moment)](beats);
         const height = Math.abs(Math.sin(beats * Math.PI));
         // 땅에 닿는 순간 납작해짐
         const squash = 1 - (1 - height) ** 3 * 0.09 * energy;
@@ -48,9 +49,9 @@ const MenuSongBowl = (function () {
         find('song-leg-right').setAttribute('d', `M${190 + x} ${240 + y}L${190 + x * 0.6} ${280 - rightLift}h14`);
     }
 
-    function sing({ beats, bar, isHook, isVoice }, loudness) {
+    function sing({ beats, isHook, isClap, isVoice }, loudness) {
         let target = CLOSED;
-        if (isHook && bar % 2 === 0) {
+        if (isHook && !isClap) {
             const half = beats * 2 % 8;
             if (half % 1 < 0.8) target = VOWELS[HOOK_MOUTHS[Math.floor(half)]];
         } else if (isVoice && !isHook) {

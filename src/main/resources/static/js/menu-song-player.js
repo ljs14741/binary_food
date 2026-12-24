@@ -4,11 +4,11 @@
 const MenuSongPlayer = (function () {
     'use strict';
 
-    const SONG_URL = '/audio/amu-song.mp3?v=1';
+    const SONG_URL = '/audio/amu-song.mp3?v=2';
     // 녹음한 노래를 재서 얻은 값. 한 마디는 네 박
     const FIRST_BEAT = 0.401;
     const BEAT = 60 / 132.96;
-    const SONG_LENGTH = 57.44;
+    const SONG_LENGTH = 71.87;
     const VOLUME = 0.85;
     const FADE = 0.02;
     const READY = 0.05;
