@@ -5,7 +5,8 @@ const MenuSongShare = (function () {
     'use strict';
 
     const PAGE_URL = 'https://food.binaryworld.kr/';
-    const IMAGE_URL = 'https://food.binaryworld.kr/img/menu-song-share.png';
+    // 카톡은 가로로 긴 그림의 양옆을 잘라서 정사각형을 따로 씀
+    const KAKAO_IMAGE = { imageUrl: 'https://food.binaryworld.kr/img/menu-song-kakao.png', imageWidth: 800, imageHeight: 800 };
     const toastBox = document.getElementById('song-toast');
     let toastTimer = 0;
 
@@ -55,7 +56,7 @@ const MenuSongShare = (function () {
             if (!Kakao.isInitialized()) Kakao.init(MENU_SONG_DATA.kakaoJsKey);
             Kakao.Share.sendDefault({
                 objectType: 'feed',
-                content: { title: buildTitle(menu), description: '밥그릇이 노래하며 기다립니다', imageUrl: IMAGE_URL, link },
+                content: { title: buildTitle(menu), description: '밥그릇이 노래하며 기다립니다', ...KAKAO_IMAGE, link },
                 buttons: [{ title: '노래 듣기', link }]
             });
             return true;
