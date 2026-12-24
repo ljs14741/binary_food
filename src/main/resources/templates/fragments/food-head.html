@@ -5,9 +5,9 @@
     <th:block th:fragment="seo"
               th:with="siteUrl='https://food.binaryworld.kr/',
                        pageUrl=${siteUrl + (time != null ? time.path : '')},
-                       pageTitle=${time != null ? time.topic + ' 랜덤 뽑기, ' + time.question : '랜덤 음식 뽑기, 오늘 뭐 먹지? 음식 추천'},
+                       pageTitle=${time != null ? time.heading + ', ' + time.question : '랜덤 음식 뽑기, 오늘 뭐 먹지? 음식 추천'},
                        pageDescription=${time != null
-                           ? time.question + ' 노래에 맞춰 바뀌는 ' + time.label + ' 메뉴 ' + #lists.size(listedSongs) + '가지에서 랜덤으로 뽑습니다. 국물과 매운맛도 고를 수 있습니다.'
+                           ? time.question + (time.nickname != null ? ' ' + time.nickname + '가 필요할 때' : '') + ' 노래에 맞춰 바뀌는 ' + time.label + ' 메뉴 ' + #lists.size(listedSongs) + '가지에서 랜덤으로 뽑습니다. 국물과 매운맛도 고를 수 있습니다.'
                            : '오늘 뭐 먹지 고민될 때 쓰는 랜덤 음식 뽑기입니다. 노래에 맞춰 메뉴가 바뀌고, 멈추면 그 메뉴로 정해집니다. 점심, 저녁, 야식, 술안주 메뉴를 뽑을 수 있습니다.'},
                        shareTitle=${shared != null ? '오늘은 ' + shared.name() + ' 먹자' : (time != null ? time.question : '오늘 뭐 먹지?')},
                        shareDescription=${shared != null ? '친구가 보낸 메뉴입니다. 밥그릇이 노래하며 기다립니다' : '밥그릇이 노래로 메뉴를 골라 줍니다'},

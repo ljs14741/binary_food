@@ -5,7 +5,7 @@
 <main th:fragment="stage" class="song-stage google-anno-skip" id="song-stage" data-look="" data-opening google-side-rail-overlap="false">
     <div class="song-bar">
         <div class="song-topic">
-            <p th:text="${time != null ? time.topic + ' 랜덤 뽑기' : '랜덤 음식 뽑기'}">랜덤 음식 뽑기</p>
+            <p th:text="${time != null ? time.heading : '랜덤 음식 뽑기'}">랜덤 음식 뽑기</p>
             <h1 id="song-heading" th:text="${time != null ? time.question : '오늘 뭐 먹지?'}">오늘 뭐 먹지?</h1>
         </div>
         <p id="song-count"></p>

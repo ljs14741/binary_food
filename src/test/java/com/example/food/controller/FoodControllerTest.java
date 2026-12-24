@@ -41,6 +41,14 @@ class FoodControllerTest {
                 .andExpect(contains("time: \"" + path + "\""));
     }
 
+    @ParameterizedTest
+    @CsvSource({"lunch,점심 메뉴 추천(점메추) 랜덤 뽑기", "dinner,저녁 메뉴 추천(저메추) 랜덤 뽑기", "late-night,야식 메뉴 추천 랜덤 뽑기"})
+    void 줄임말이_있는_때는_제목과_화면에_줄임말을_같이_쓴다(String path, String heading) throws Exception {
+        mockMvc.perform(get("/" + path))
+                .andExpect(contains("<title>" + heading + ", 오늘"))
+                .andExpect(contains("<p>" + heading + "</p>"));
+    }
+
     @Test
     void 친구가_보낸_노래는_카톡_미리보기에_메뉴가_뜬다() throws Exception {
         mockMvc.perform(get("/").param("song", "김치찌개"))
