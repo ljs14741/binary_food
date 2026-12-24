@@ -82,12 +82,12 @@ const MenuSongPlayer = (function () {
     }
 
     /*
-     * from 마디부터 부름. loop 는 되풀이할 [첫 마디, 끝 마디], rate 는 빠르기.
+     * from 마디부터 부름. loop 는 되풀이할 [첫 마디, 끝 마디].
      * 소리를 낼 수 없으면 소리 없이 박자만 감. 돌려주는 값은 look 이 지금 어느 구간인지 알려 줄 때 씀
      */
-    function play({ from, loop, rate = 1 }) {
+    function play({ from, loop }) {
         const before = section;
-        section = { from, loop, rate, isSilent: true, start: performance.now() / 1000 };
+        section = { from, loop, isSilent: true, start: performance.now() / 1000 };
         waiting = null;
         if (canHear()) sound(section, before);
         else if (before && !before.isSilent) stop(before, context.currentTime);
@@ -95,7 +95,7 @@ const MenuSongPlayer = (function () {
     }
 
     function sound(next, before) {
-        const { from, loop, rate } = next;
+        const { from, loop } = next;
         const isJoined = Boolean(before) && !before.isSilent;
         const start = isJoined ? findNextBeat(before) : context.currentTime + READY;
         if (isJoined) {
@@ -105,7 +105,6 @@ const MenuSongPlayer = (function () {
         const source = context.createBufferSource();
         const gain = context.createGain();
         source.buffer = song;
-        source.playbackRate.value = rate;
         if (loop) Object.assign(source, { loop: true, loopStart: toSeconds(loop[0]), loopEnd: toSeconds(loop[1]) });
         gain.gain.setValueAtTime(0, start);
         gain.gain.linearRampToValueAtTime(1, start + FADE);
@@ -134,11 +133,10 @@ const MenuSongPlayer = (function () {
     }
 
     // 끊는 소리가 박자에 묻히게 다음 박자를 찾음
-    function findNextBeat({ start, rate }) {
+    function findNextBeat({ start }) {
         const now = context.currentTime + READY;
         if (now < start) return now;
-        const beat = BEAT / rate;
-        return start + Math.ceil((now - start) / beat) * beat;
+        return start + Math.ceil((now - start) / BEAT) * BEAT;
     }
 
     // 화면이 지금 그려야 할 것. 블루투스 이어폰처럼 소리가 늦게 나오는 만큼 화면도 늦춤
@@ -146,8 +144,8 @@ const MenuSongPlayer = (function () {
         if (!section) return null;
         const time = section.isSilent ? performance.now() / 1000 : context.currentTime - (context.outputLatency || 0);
         const shown = waiting && time < waiting.until ? waiting.section : section;
-        const { from, loop, rate, start } = shown;
-        let beats = from * 4 + Math.max(0, time - start) * rate / BEAT;
+        const { from, loop, start } = shown;
+        let beats = from * 4 + Math.max(0, time - start) / BEAT;
         if (loop && beats >= loop[1] * 4) beats = loop[0] * 4 + (beats - loop[0] * 4) % ((loop[1] - loop[0]) * 4);
         const isOver = !loop && toSeconds(beats / 4) >= SONG_LENGTH;
         return isOver ? null : { section: shown, beats, bar: Math.floor(beats / 4) };
@@ -177,11 +175,6 @@ const MenuSongPlayer = (function () {
         slide(130, 45, 0.25, 'sine', 0.8);
     }
 
-    // 싫다고 할 때 레코드판 긁는 소리
-    function scratch() {
-        slide(900, 90, 0.2, 'sawtooth', 0.25);
-    }
-
     function slide(high, low, length, type, level) {
         const time = context.currentTime;
         const oscillator = context.createOscillator();
@@ -207,5 +200,5 @@ const MenuSongPlayer = (function () {
         else open();
     });
 
-    return { open, canHear, watch, play, silence, look, loudness, crash, scratch, setMuted };
+    return { open, canHear, watch, play, silence, look, loudness, crash, setMuted };
 })();

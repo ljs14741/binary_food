@@ -4,14 +4,14 @@
 (function () {
     'use strict';
 
-    // 싫다고 할 때마다 밥그릇의 옷, 노래 빠르기, 춤의 크기가 바뀜
+    // 싫다고 할 때마다 밥그릇의 옷과 춤의 크기가 바뀜. 노래는 흥이 안 끊기게 같은 빠르기로 이어짐
     const LOOKS = [
-        { name: 'trot', rate: 1, energy: 1 },
-        { name: 'techno', rate: 1.06, energy: 1.1 },
-        { name: 'rock', rate: 1.12, energy: 1.25 },
-        { name: 'gat', rate: 1.18, energy: 1.1 },
-        { name: 'sad', rate: 0.88, energy: 0.6 },
-        { name: 'worn', rate: 0.76, energy: 0.4 }
+        { name: 'trot', energy: 1 },
+        { name: 'techno', energy: 1.1 },
+        { name: 'rock', energy: 1.25 },
+        { name: 'gat', energy: 1.1 },
+        { name: 'sad', energy: 1 },
+        { name: 'worn', energy: 1.25 }
     ];
     const LAST_LOOK = LOOKS.length - 1;
     const CUP_NOODLE = { name: '컵라면', emoji: '🍜', isFromBoss: true };
@@ -31,10 +31,8 @@
     // 노래의 마디 번호. 1절(0~13), 나팔 연주(14~17), 가사의 메뉴만 다른 2절(18~31), 나팔 연주(32~39.5) 차례
     const HOOK_BARS = 4;
     const HOOK_STARTS = [0, 7, 18, 25];
-    // '아 그건 좀 별론데' 두 마디. 12 는 여자 코러스. 30 에서도 부르지만 거기는 되풀이할 때 처음으로 돌아가는 자리라 안 씀
+    // 싫다고 한 뒤 메뉴가 다시 정해질 때까지 넘어가는 마디 수
     const REFUSAL_BARS = 2;
-    const REFUSAL_STARTS = [12, 5, 23];
-    const VERSE = [0, 32];
     const INTERLUDE = [14, 18];
     const BRASS = 32;
     const WHOLE_SONG = [0, 39.5];
@@ -77,7 +75,7 @@
     let isMuted = readMuted();
 
     function createRound(customNames) {
-        return { used: new Set(), look: 0, menu: null, customNames, isRolling: false, section: null, flip: -1 };
+        return { used: new Set(), look: 0, menu: null, customNames, isRolling: false, section: null, flip: -1, bar: null };
     }
 
     /* ===== 가사 ===== */
@@ -125,7 +123,7 @@
             showOffer();
         } else {
             round.isRolling = true;
-            round.landBar = Infinity;
+            round.barsLeft = Infinity;
             flipMenu();
             setButtons([STOP_BUTTON]);
             buttonBox.prepend(flavorBox);
@@ -151,15 +149,15 @@
         round = createRound(customNames);
     }
 
-    // from 마디부터 bars 마디를 부르는 동안 메뉴가 반 박마다 바뀜
-    function roll(from, bars) {
+    // 노래의 마디가 bars 번 넘어갈 때까지 메뉴가 반 박마다 바뀜
+    function roll(bars) {
         round.isRolling = true;
         round.flip = -1;
-        round.landBar = from + bars;
+        round.bar = null;
+        round.barsLeft = bars;
         wear(round.look);
         title.classList.remove('landed');
         flipMenu();
-        round.section = MenuSongPlayer.play({ from, loop: VERSE, rate: LOOKS[round.look].rate });
         setButtons([STOP_BUTTON]);
         if (!isDrawing) draw();
     }
@@ -190,15 +188,13 @@
 
     function refuse() {
         leaveOpening('shared');
-        MenuSongPlayer.scratch();
         MenuSongShare.track('menu_song_refuse', { menu_name: labelOf(round.menu), refused: round.look + 1 });
         if (round.look === LAST_LOOK) {
             callBoss();
             return;
         }
         round.look += 1;
-        // 노래가 '아 그건 좀 별론데' 로 받아침. 다 부른 뒤에 메뉴가 정해져 말이 중간에 안 잘림
-        roll(REFUSAL_STARTS[(round.look - 1) % REFUSAL_STARTS.length], REFUSAL_BARS);
+        roll(REFUSAL_BARS);
     }
 
     // 노래를 끊고 사장님이 밥그릇을 밀어내며 나옴. 뭐라고 대답해도 컵라면을 줌
@@ -230,7 +226,7 @@
 
     function finish(look = LOOKS[0].name) {
         const { menu } = round;
-        round.section = MenuSongPlayer.play({ from: BRASS, rate: 1 });
+        round.section = MenuSongPlayer.play({ from: BRASS });
         MenuSongPlayer.crash();
         stage.dataset.look = look;
         find('song-count').textContent = '오늘 메뉴';
@@ -300,7 +296,8 @@
 
     function startCustom(names) {
         begin('custom', names);
-        roll(HOOK_STARTS[0], HOOK_BARS);
+        round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: WHOLE_SONG });
+        roll(HOOK_BARS);
     }
 
     /* ===== 화면 ===== */
@@ -401,7 +398,11 @@
     }
 
     function rollOn({ beats, bar }) {
-        if (bar >= round.landBar) {
+        if (bar !== round.bar) {
+            if (round.bar !== null) round.barsLeft -= 1;
+            round.bar = bar;
+        }
+        if (round.barsLeft === 0) {
             land();
             return;
         }
@@ -470,7 +471,7 @@
         round.menu = menu;
         round.used.add(menu.name);
         wear(0);
-        round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: VERSE });
+        round.section = MenuSongPlayer.play({ from: HOOK_STARTS[0], loop: WHOLE_SONG });
         showOffer();
         if (!isDrawing) draw();
     }
